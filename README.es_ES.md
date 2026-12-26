@@ -31,7 +31,7 @@ Los administradores pueden añadir archivos `.dat` de GeoSite y GeoIP desde URLs
 ## Inicio Rápido
 
 ```
-curl -fsSL https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh -o /tmp/x-ui-hekmat-install.sh
+curl -fsSL https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases/latest/download/install.sh -o /tmp/x-ui-hekmat-install.sh
 sudo bash /tmp/x-ui-hekmat-install.sh
 ```
 

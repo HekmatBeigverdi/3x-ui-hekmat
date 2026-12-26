@@ -13,7 +13,7 @@ shell syntax, go vet, Staticcheck, and Go tests before building Linux amd64 and
 arm64 packages on Ubuntu 24.04. A successful build publishes both archives and
 their SHA-256 checksums in a non-prerelease GitHub Release, tagged
 v2.9.1-hekmat.RUN.ATTEMPT (base comes from config/version). Failed builds do not
-publish; the previous successful release stays available. A manual run on main
+publish; the previous successful release stays available. The installer itself is a release asset, so broken changes on main cannot change the working installer. A manual run on main
 can also publish. PRs validate and build without publishing. Do not manually
 retag upstream v2.9.1.
 
@@ -21,7 +21,7 @@ retag upstream v2.9.1.
 
 On a standard Ubuntu 24.04 systemd host (x86_64 or aarch64):
 
-    curl -fsSL https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh -o /tmp/x-ui-hekmat-install.sh
+    curl -fsSL https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases/latest/download/install.sh -o /tmp/x-ui-hekmat-install.sh
     sudo bash /tmp/x-ui-hekmat-install.sh
 
 Wait until the first release completes successfully before running the installer.

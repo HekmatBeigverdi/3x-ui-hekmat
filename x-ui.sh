@@ -111,7 +111,7 @@ before_show_menu() {
 run_hekmat_installer() {
     local file rc
     file="$(mktemp)" || return 1
-    if ! curl -fsSL --retry 3 -o "$file" https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh; then
+    if ! curl -fsSL --retry 3 -o "$file" https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases/latest/download/install.sh; then
         rm -f "$file"
         LOGE "Unable to download the Hekmat installer"
         return 1
@@ -179,7 +179,7 @@ uninstall() {
     echo ""
     echo -e "Uninstalled Successfully.\n"
     echo "If you need to install this panel again, you can use below command:"
-    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh)${plain}"
+    echo -e "${green}bash <(curl -Ls https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases/latest/download/install.sh)${plain}"
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM

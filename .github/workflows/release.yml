@@ -147,6 +147,10 @@ jobs:
             echo "A newer main commit exists; skipping stale release."
             exit 0
           fi
+          # Publish the tested installer as a stable release asset, not raw main.
+          install -m 755 install.sh dist/install.sh
+          install -m 755 update.sh dist/update.sh
+          (cd dist && sha256sum install.sh > install.sh.sha256 && sha256sum update.sh > update.sh.sha256)
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \

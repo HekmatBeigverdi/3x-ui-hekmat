@@ -4,5 +4,5 @@ set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Run as root." >&2; exit 1; }
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
-curl -fsSL --retry 3 -o "$tmp" https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh
+curl -fsSL --retry 3 -o "$tmp" https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases/latest/download/install.sh
 bash "$tmp" "${1:-}"
