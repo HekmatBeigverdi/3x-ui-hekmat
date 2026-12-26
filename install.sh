@@ -36,7 +36,7 @@ arch() {
         armv6* | armv6) echo 'armv6' ;;
         armv5* | armv5) echo 'armv5' ;;
         s390x) echo 's390x' ;;
-        *) echo -e "${green}Unsupported CPU architecture! ${plain}" && rm -f install.sh && exit 1 ;;
+        *) echo "Unsupported CPU architecture!" >&2; return 1 ;;
     esac
 }
 
@@ -71,36 +71,6 @@ is_port_in_use() {
         lsof -nP -iTCP:${port} -sTCP:LISTEN >/dev/null 2>&1 && return 0
     fi
     return 1
-}
-
-install_base() {
-    case "${release}" in
-        ubuntu | debian | armbian)
-            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl
-        ;;
-        fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol)
-            dnf -y update && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl
-        ;;
-        centos)
-            if [[ "${VERSION_ID}" =~ ^7 ]]; then
-                yum -y update && yum install -y cronie curl tar tzdata socat ca-certificates openssl
-            else
-                dnf -y update && dnf install -y -q cronie curl tar tzdata socat ca-certificates openssl
-            fi
-        ;;
-        arch | manjaro | parch)
-            pacman -Syu && pacman -Syu --noconfirm cronie curl tar tzdata socat ca-certificates openssl
-        ;;
-        opensuse-tumbleweed | opensuse-leap)
-            zypper refresh && zypper -q install -y cron curl tar timezone socat ca-certificates openssl
-        ;;
-        alpine)
-            apk update && apk add dcron curl tar tzdata socat ca-certificates openssl
-        ;;
-        *)
-            apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl
-        ;;
-    esac
 }
 
 gen_random_string() {
@@ -782,205 +752,155 @@ config_after_install() {
     ${xui_folder}/x-ui migrate
 }
 
-install_x-ui() {
-    cd ${xui_folder%/x-ui}/
-    
-    # Download resources
-    if [ $# == 0 ]; then
-        tag_version=$(curl -Ls "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-        if [[ ! -n "$tag_version" ]]; then
-            echo -e "${yellow}Trying to fetch version with IPv4...${plain}"
-            tag_version=$(curl -4 -Ls "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
-            if [[ ! -n "$tag_version" ]]; then
-                echo -e "${red}Failed to fetch x-ui version, it may be due to GitHub API restrictions, please try it later${plain}"
-                exit 1
-            fi
-        fi
-        echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
-        curl -4fLRo ${xui_folder}-linux-$(arch).tar.gz https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Downloading x-ui failed, please be sure that your server can access GitHub ${plain}"
-            exit 1
-        fi
-    else
-        tag_version=$1
-        tag_version_numeric=${tag_version#v}
-        min_version="2.3.5"
-        
-        if [[ "$(printf '%s\n' "$min_version" "$tag_version_numeric" | sort -V | head -n1)" != "$min_version" ]]; then
-            echo -e "${red}Please use a newer version (at least v2.3.5). Exiting installation.${plain}"
-            exit 1
-        fi
-        
-        url="https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
-        echo -e "Beginning to install x-ui $1"
-        curl -4fLRo ${xui_folder}-linux-$(arch).tar.gz ${url}
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Download x-ui $1 failed, please check if the version exists ${plain}"
-            exit 1
-        fi
-    fi
-    curl -4fLRo /usr/bin/x-ui-temp https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.sh
-    if [[ $? -ne 0 ]]; then
-        echo -e "${red}Failed to download x-ui.sh${plain}"
-        exit 1
-    fi
-    
-    # Stop x-ui service and remove old resources
-    if [[ -e ${xui_folder}/ ]]; then
-        if [[ $release == "alpine" ]]; then
-            rc-service x-ui stop
-        else
-            systemctl stop x-ui
-        fi
-        rm ${xui_folder}/ -rf
-    fi
-    
-    # Extract resources and set permissions
-    tar zxvf x-ui-linux-$(arch).tar.gz
-    rm x-ui-linux-$(arch).tar.gz -f
-    
-    cd x-ui
-    chmod +x x-ui
-    chmod +x x-ui.sh
-    
-    # Check the system's architecture and rename the file accordingly
-    if [[ $(arch) == "armv5" || $(arch) == "armv6" || $(arch) == "armv7" ]]; then
-        mv bin/xray-linux-$(arch) bin/xray-linux-arm
-        chmod +x bin/xray-linux-arm
-    fi
-    chmod +x x-ui bin/xray-linux-$(arch)
-    
-    # Update x-ui cli and se set permission
-    mv -f /usr/bin/x-ui-temp /usr/bin/x-ui
-    chmod +x /usr/bin/x-ui
-    mkdir -p /var/log/x-ui
-    config_after_install
 
-    # Etckeeper compatibility
-    if [ -d "/etc/.git" ]; then
-        if [ -f "/etc/.gitignore" ]; then
-            if ! grep -q "x-ui/x-ui.db" "/etc/.gitignore"; then
-                echo "" >> "/etc/.gitignore"
-                echo "x-ui/x-ui.db" >> "/etc/.gitignore"
-                echo -e "${green}Added x-ui.db to /etc/.gitignore for etckeeper${plain}"
-            fi
-        else
-            echo "x-ui/x-ui.db" > "/etc/.gitignore"
-            echo -e "${green}Created /etc/.gitignore and added x-ui.db for etckeeper${plain}"
-        fi
+# Independent Hekmat release installer. The existing configuration helpers above
+# are used only on a fresh install; upgrades never reset panel settings.
+install_x-ui() (
+    set -Eeuo pipefail
+    repo="HekmatBeigverdi/3x-ui-hekmat"
+    install_dir=/usr/local/x-ui
+    db_dir=/etc/x-ui
+    unit=/etc/systemd/system/x-ui.service
+    cli=/usr/bin/x-ui
+    tag="${1:-}"
+    platform="$(arch)"
+    case "$release" in ubuntu|debian|armbian) ;; *) echo "This installer supports Debian/Ubuntu systemd installations." >&2; exit 1 ;; esac
+    case "$platform" in amd64|arm64) ;; *) echo "No custom release for architecture $platform." >&2; exit 1 ;; esac
+    [[ "$xui_folder" == "$install_dir" && "$xui_service" == /etc/systemd/system ]] || { echo "Custom install paths require manual migration." >&2; exit 1; }
+    # Do not silently overwrite non-standard data or executable locations.
+    if [[ -n "${XUI_DB_FOLDER:-}" && "$XUI_DB_FOLDER" != "$db_dir" ]] || [[ -n "${XUI_BIN_FOLDER:-}" && "$XUI_BIN_FOLDER" != bin ]]; then
+        echo "Custom XUI_DB_FOLDER/XUI_BIN_FOLDER requires manual migration." >&2; exit 1
     fi
-    
-    if [[ $release == "alpine" ]]; then
-        curl -4fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.rc
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Failed to download x-ui.rc${plain}"
-            exit 1
-        fi
-        chmod +x /etc/init.d/x-ui
-        rc-update add x-ui
-        rc-service x-ui start
-    else
-        # Install systemd service file
-        service_installed=false
-        
-        if [ -f "x-ui.service" ]; then
-            echo -e "${green}Found x-ui.service in extracted files, installing...${plain}"
-            cp -f x-ui.service ${xui_service}/ >/dev/null 2>&1
-            if [[ $? -eq 0 ]]; then
-                service_installed=true
+    if [[ -f /etc/default/x-ui ]] && grep -Eq '^[[:space:]]*(XUI_DB_FOLDER|XUI_BIN_FOLDER|XUI_MAIN_FOLDER)[[:space:]]*=' /etc/default/x-ui; then
+        echo "Custom path in /etc/default/x-ui: inspect and migrate manually." >&2; exit 1
+    fi
+    exec 9>/run/lock/x-ui-hekmat-install.lock
+    flock -n 9 || { echo "Another installation is running." >&2; exit 1; }
+
+    tmp="$(mktemp -d)"
+    backup=""
+    existing=0
+    stopped=0
+    changed=0
+    committed=0
+    was_active=0
+    fresh_unit=0
+    had_cli=0
+    had_db=0
+    cleanup() {
+        rc=$?
+        trap - EXIT
+        set +e
+        if (( ! committed && changed )); then
+            echo "Installation failed; rolling back. Backup: $backup" >&2
+            systemctl stop x-ui.service
+            if (( existing )); then
+                if [[ -d "$backup/install-dir" ]]; then
+                    if [[ -e "$install_dir" ]]; then mv "$install_dir" "$backup/failed-install"; fi
+                    mv "$backup/install-dir" "$install_dir"
+                fi
+                if (( had_db )); then
+                    if [[ -e "$db_dir" ]]; then mv "$db_dir" "$backup/failed-db"; fi
+                    cp -a "$backup/db" "$db_dir"
+                fi
+                if (( had_cli )); then cp -a --remove-destination "$backup/cli" "$cli"; else rm -f "$cli"; fi
+            else
+                if (( fresh_unit )); then systemctl disable x-ui.service; rm -f "$unit"; fi
+                if [[ -e "$install_dir" ]]; then mv "$install_dir" "$backup/failed-install"; fi
+                # Preserve any generated database for manual inspection.
+                if (( had_cli )); then cp -a --remove-destination "$backup/cli" "$cli"; else rm -f "$cli"; fi
             fi
-        fi
-        
-        if [ "$service_installed" = false ]; then
-            case "${release}" in
-                ubuntu | debian | armbian)
-                    if [ -f "x-ui.service.debian" ]; then
-                        echo -e "${green}Found x-ui.service.debian in extracted files, installing...${plain}"
-                        cp -f x-ui.service.debian ${xui_service}/x-ui.service >/dev/null 2>&1
-                        if [[ $? -eq 0 ]]; then
-                            service_installed=true
-                        fi
-                    fi
-                ;;
-                arch | manjaro | parch)
-                    if [ -f "x-ui.service.arch" ]; then
-                        echo -e "${green}Found x-ui.service.arch in extracted files, installing...${plain}"
-                        cp -f x-ui.service.arch ${xui_service}/x-ui.service >/dev/null 2>&1
-                        if [[ $? -eq 0 ]]; then
-                            service_installed=true
-                        fi
-                    fi
-                ;;
-                *)
-                    if [ -f "x-ui.service.rhel" ]; then
-                        echo -e "${green}Found x-ui.service.rhel in extracted files, installing...${plain}"
-                        cp -f x-ui.service.rhel ${xui_service}/x-ui.service >/dev/null 2>&1
-                        if [[ $? -eq 0 ]]; then
-                            service_installed=true
-                        fi
-                    fi
-                ;;
-            esac
-        fi
-        
-        # If service file not found in tar.gz, download from GitHub
-        if [ "$service_installed" = false ]; then
-            echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
-            case "${release}" in
-                ubuntu | debian | armbian)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.service.debian >/dev/null 2>&1
-                ;;
-                arch | manjaro | parch)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.service.arch >/dev/null 2>&1
-                ;;
-                *)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.service.rhel >/dev/null 2>&1
-                ;;
-            esac
-            
-            if [[ $? -ne 0 ]]; then
-                echo -e "${red}Failed to install x-ui.service from GitHub${plain}"
-                exit 1
-            fi
-            service_installed=true
-        fi
-        
-        if [ "$service_installed" = true ]; then
-            echo -e "${green}Setting up systemd unit...${plain}"
-            chown root:root ${xui_service}/x-ui.service >/dev/null 2>&1
-            chmod 644 ${xui_service}/x-ui.service >/dev/null 2>&1
             systemctl daemon-reload
-            systemctl enable x-ui
-            systemctl start x-ui
-        else
-            echo -e "${red}Failed to install x-ui.service file${plain}"
-            exit 1
         fi
+        if (( ! committed && stopped && was_active )); then systemctl start x-ui.service; fi
+        rm -rf "$tmp"
+        exit "$rc"
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    if [[ -z "$tag" || "$tag" == latest ]]; then
+        tag="$(curl -fsSL --retry 3 "https://api.github.com/repos/$repo/releases/latest" | jq -er '.tag_name')"
     fi
-    
-    echo -e "${green}x-ui ${tag_version}${plain} installation finished, it is running now..."
-    echo -e ""
-    echo -e "┌───────────────────────────────────────────────────────┐
-│  ${blue}x-ui control menu usages (subcommands):${plain}              │
-│                                                       │
-│  ${blue}x-ui${plain}              - Admin Management Script          │
-│  ${blue}x-ui start${plain}        - Start                            │
-│  ${blue}x-ui stop${plain}         - Stop                             │
-│  ${blue}x-ui restart${plain}      - Restart                          │
-│  ${blue}x-ui status${plain}       - Current Status                   │
-│  ${blue}x-ui settings${plain}     - Current Settings                 │
-│  ${blue}x-ui enable${plain}       - Enable Autostart on OS Startup   │
-│  ${blue}x-ui disable${plain}      - Disable Autostart on OS Startup  │
-│  ${blue}x-ui log${plain}          - Check logs                       │
-│  ${blue}x-ui banlog${plain}       - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}       - Update                           │
-│  ${blue}x-ui legacy${plain}       - Legacy version                   │
-│  ${blue}x-ui install${plain}      - Install                          │
-│  ${blue}x-ui uninstall${plain}    - Uninstall                        │
-└───────────────────────────────────────────────────────┘"
-}
+    [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-hekmat\.[0-9]+\.[0-9]+$ ]] || { echo "No valid Hekmat release found: $tag" >&2; exit 1; }
+    asset="x-ui-linux-$platform.tar.gz"
+    url="https://github.com/$repo/releases/download/$tag"
+    echo "Downloading $tag ($platform) from $repo ..."
+    curl -fsSL --retry 3 -o "$tmp/$asset" "$url/$asset"
+    curl -fsSL --retry 3 -o "$tmp/$asset.sha256" "$url/$asset.sha256"
+    (cd "$tmp" && sha256sum --strict -c "$asset.sha256")
+    mkdir "$tmp/unpacked"
+    tar -xzf "$tmp/$asset" -C "$tmp/unpacked"
+    pkg="$tmp/unpacked/x-ui"
+    [[ -x "$pkg/x-ui" && -x "$pkg/x-ui.sh" && -x "$pkg/bin/xray-linux-$platform" && -f "$pkg/x-ui.service.debian" ]] || { echo "Invalid release archive." >&2; exit 1; }
+    [[ "$("$pkg/x-ui" -v | tr -d '\r\n')" == "${tag#v}" ]] || { echo "Release binary/version mismatch." >&2; exit 1; }
 
-echo -e "${green}Running...${plain}"
-install_base
-install_x-ui $1
+    load_state="$(systemctl show -p LoadState --value x-ui.service 2>/dev/null || true)"
+    if [[ "$load_state" == loaded ]]; then
+        existing=1
+        [[ -x "$install_dir/x-ui" && -d "$db_dir" ]] || { echo "Non-standard or incomplete installation; refusing automatic replacement." >&2; exit 1; }
+        [[ "$(systemctl show -p ExecStart --value x-ui.service)" == *"path=$install_dir/x-ui "* ]] || { echo "Non-standard systemd executable; refusing replacement." >&2; exit 1; }
+        [[ "$(systemctl show -p WorkingDirectory --value x-ui.service)" == "$install_dir/" || "$(systemctl show -p WorkingDirectory --value x-ui.service)" == "$install_dir" ]] || { echo "Non-standard working directory." >&2; exit 1; }
+        if systemctl show -p Environment --value x-ui.service | grep -Eq '(XUI_DB_FOLDER|XUI_BIN_FOLDER|XUI_MAIN_FOLDER)='; then
+            echo "Custom paths in systemd environment; manual migration required." >&2; exit 1
+        fi
+    elif [[ -e "$install_dir" || -e "$db_dir" || -e "$unit" ]]; then
+        echo "Existing files without a loaded x-ui service; refusing to overwrite." >&2; exit 1
+    fi
+
+    # Stage the archive before stopping the active service.
+    mkdir "$tmp/merged"
+    umask 077
+    mkdir -p /root/x-ui-hekmat-backups
+    backup="$(mktemp -d "/root/x-ui-hekmat-backups/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+    umask 022
+    if [[ -e "$cli" || -L "$cli" ]]; then cp -a "$cli" "$backup/cli"; had_cli=1; fi
+    if (( existing )); then
+        if systemctl is-active --quiet x-ui.service; then was_active=1; fi
+        stopped=1
+        systemctl stop x-ui.service
+        # The service is stopped, so SQLite and its WAL files are snapshotted together.
+        cp -a "$db_dir" "$backup/db"
+        had_db=1
+        cp -a "$install_dir/." "$tmp/merged/"
+        cp -a "$pkg/." "$tmp/merged/"
+        changed=1
+        mv "$install_dir" "$backup/install-dir"
+    else
+        cp -a "$pkg/." "$tmp/merged/"
+        changed=1
+    fi
+    mv "$tmp/merged" "$install_dir"
+    install -m 755 "$install_dir/x-ui.sh" "$cli"
+    mkdir -p /var/log/x-ui
+
+    if (( existing )); then
+        # Keep the existing systemd unit, credentials, ports, certificate paths and custom geofiles.
+        (cd "$install_dir" && ./x-ui migrate)
+    else
+        fresh_unit=1
+        install -m 644 "$pkg/x-ui.service.debian" "$unit"
+        systemctl daemon-reload
+        # Original interactive initial credential/TLS setup, without upstream panel downloads.
+        set +u
+        set +o pipefail
+        if ! config_after_install; then echo "Initial configuration failed." >&2; exit 1; fi
+        set -u
+        set -o pipefail
+        systemctl enable x-ui.service
+    fi
+    systemctl daemon-reload
+    systemctl start x-ui.service
+    sleep 5
+    systemctl is-active --quiet x-ui.service
+    committed=1
+    printf '\nInstalled %s from %s.\nBackup: %s\n' "$tag" "$repo" "$backup"
+    systemctl status x-ui.service --no-pager || true
+)
+
+echo "3X-UI Hekmat installer"
+case "$release" in ubuntu|debian|armbian) ;; *) echo "Unsupported distribution for the Hekmat installer." >&2; exit 1 ;; esac
+case "$(arch)" in amd64|arm64) ;; *) echo "Unsupported architecture for the Hekmat installer." >&2; exit 1 ;; esac
+# Only install the required packages; do not upgrade the operating system.
+apt-get update && apt-get install -y -q cron curl tar tzdata socat ca-certificates openssl jq util-linux || exit 1
+install_x-ui "${1:-}"

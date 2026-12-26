@@ -146,7 +146,7 @@ func (s *XraySettingService) SaveXraySetting(next, revision string, confirmed bo
 			return err
 		}
 		if revision != XrayRevision(old) {
-			return fmt.Errorf("Xray configuration changed. Reload before saving")
+			return fmt.Errorf("xray configuration changed; reload before saving")
 		}
 		if err := checkSections(old, next, confirmed); err != nil {
 			return err

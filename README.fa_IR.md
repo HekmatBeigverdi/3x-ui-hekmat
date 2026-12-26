@@ -7,13 +7,11 @@
   </picture>
 </p>
 
-[![Release](https://img.shields.io/github/v/release/mhsanaei/3x-ui.svg)](https://github.com/MHSanaei/3x-ui/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/mhsanaei/3x-ui/release.yml.svg)](https://github.com/MHSanaei/3x-ui/actions)
-[![GO Version](https://img.shields.io/github/go-mod/go-version/mhsanaei/3x-ui.svg)](#)
-[![Downloads](https://img.shields.io/github/downloads/mhsanaei/3x-ui/total.svg)](https://github.com/MHSanaei/3x-ui/releases/latest)
+[![Release](https://img.shields.io/github/v/release/HekmatBeigverdi/3x-ui-hekmat.svg)](https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/HekmatBeigverdi/3x-ui-hekmat/release.yml.svg)](https://github.com/HekmatBeigverdi/3x-ui-hekmat/actions)
+[![GO Version](https://img.shields.io/github/go-mod/go-version/HekmatBeigverdi/3x-ui-hekmat.svg)](#)
+[![Downloads](https://img.shields.io/github/downloads/HekmatBeigverdi/3x-ui-hekmat/total.svg)](https://github.com/HekmatBeigverdi/3x-ui-hekmat/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true)](https://www.gnu.org/licenses/gpl-3.0.en.html)
-[![Go Reference](https://pkg.go.dev/badge/github.com/mhsanaei/3x-ui/v2.svg)](https://pkg.go.dev/github.com/mhsanaei/3x-ui/v2)
-[![Go Report Card](https://goreportcard.com/badge/github.com/mhsanaei/3x-ui/v2)](https://goreportcard.com/report/github.com/mhsanaei/3x-ui/v2)
 
 **3X-UI** — یک پنل کنترل پیشرفته مبتنی بر وب با کد باز که برای مدیریت سرور Xray-core طراحی شده است. این پنل یک رابط کاربری آسان برای پیکربندی و نظارت بر پروتکل‌های مختلف VPN و پراکسی ارائه می‌دهد.
 
@@ -33,10 +31,11 @@
 ## شروع سریع
 
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+curl -fsSL https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh -o /tmp/x-ui-hekmat-install.sh
+sudo bash /tmp/x-ui-hekmat-install.sh
 ```
 
-برای مستندات کامل، لطفاً به [ویکی پروژه](https://github.com/MHSanaei/3x-ui/wiki) مراجعه کنید.
+برای مستندات کامل، لطفاً به [ویکی پروژه](https://github.com/HekmatBeigverdi/3x-ui-hekmat#readme) مراجعه کنید.
 
 ## تشکر ویژه از
 
@@ -47,19 +46,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.
 - [Iran v2ray rules](https://github.com/chocolate4u/Iran-v2ray-rules) (مجوز: **GPL-3.0**): _قوانین مسیریابی بهبود یافته v2ray/xray و v2ray/xray-clients با دامنه‌های ایرانی داخلی و تمرکز بر امنیت و مسدود کردن تبلیغات._
 - [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) (مجوز: **GPL-3.0**): _این مخزن شامل قوانین مسیریابی V2Ray به‌روزرسانی شده خودکار بر اساس داده‌های دامنه‌ها و آدرس‌های مسدود شده در روسیه است._
 
-## پشتیبانی از پروژه
+Independent Hekmat distribution based on 3X-UI v2.9.1 (original project: MHSanaei/3x-ui, attribution only). GPL-3.0 remains in effect. See [deployment and release instructions](DEPLOYMENT.md).
 
-**اگر این پروژه برای شما مفید است، می‌توانید به آن یک**:star2: بدهید
+## انتشار خودکار و نصب
 
-<a href="https://www.buymeacoffee.com/MHSanaei" target="_blank">
-<img src="./media/default-yellow.png" alt="Buy Me A Coffee" style="height: 70px !important;width: 277px !important;" >
-</a>
-
-</br>
-<a href="https://nowpayments.io/donation/hsanaei" target="_blank" rel="noreferrer noopener">
-   <img src="./media/donation-button-black.svg" alt="Crypto donation button by NOWPayments">
-</a>
-
-## ستاره‌ها در طول زمان
-
-[![Stargazers over time](https://starchart.cc/MHSanaei/3x-ui.svg?variant=adaptive)](https://starchart.cc/MHSanaei/3x-ui) 
+با هر Push موفق روی شاخه `main`، پس از قبولی تست‌ها نسخه اختصاصی برای Ubuntu 24.04 منتشر می‌شود. نصب روی سرور جدید و جایگزینی نصب استاندارد قبلی با همان دستور بالا انجام می‌شود. جزئیات بکاپ و بازیابی در [راهنمای استقرار](DEPLOYMENT.md) آمده است.

@@ -290,9 +290,9 @@ func (t *Tgbot) createRobustFastHTTPClient(proxyUrl string) *fasthttp.Client {
 		DisableHeaderNamesNormalizing: false,
 		DisablePathNormalizing:        false,
 		// Retry on connection errors
-		RetryIf: func(request *fasthttp.Request) bool {
-			// Retry on connection errors for GET requests
-			return string(request.Header.Method()) == "GET" || string(request.Header.Method()) == "POST"
+		RetryIfErr: func(request *fasthttp.Request, _ int, _ error) (bool, bool) {
+			// Preserve the existing retry policy without resetting the timeout.
+			return false, string(request.Header.Method()) == "GET" || string(request.Header.Method()) == "POST"
 		},
 	}
 

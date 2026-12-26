@@ -107,70 +107,43 @@ before_show_menu() {
     show_menu
 }
 
-install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/MHSanaei/3x-ui/main/install.sh)
-    if [[ $? == 0 ]]; then
-        if [[ $# == 0 ]]; then
-            start
-        else
-            start 0
-        fi
+# All panel installations and updates use the independent Hekmat repository.
+run_hekmat_installer() {
+    local file rc
+    file="$(mktemp)" || return 1
+    if ! curl -fsSL --retry 3 -o "$file" https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh; then
+        rm -f "$file"
+        LOGE "Unable to download the Hekmat installer"
+        return 1
     fi
+    bash "$file" "${1:-}"
+    rc=$?
+    rm -f "$file"
+    return "$rc"
+}
+
+install() {
+    run_hekmat_installer || return $?
+    LOGI "Installation complete"
 }
 
 update() {
-    confirm "This function will update all x-ui components to the latest version, and the data will not be lost. Do you want to continue?" "y"
-    if [[ $? != 0 ]]; then
-        LOGE "Cancelled"
-        if [[ $# == 0 ]]; then
-            before_show_menu
-        fi
-        return 0
-    fi
-    bash <(curl -Ls https://raw.githubusercontent.com/MHSanaei/3x-ui/main/update.sh)
-    if [[ $? == 0 ]]; then
-        LOGI "Update is complete, Panel has automatically restarted "
-        before_show_menu
-    fi
+    confirm "Install the latest Hekmat release? A stopped-service database backup will be created." "y" || return 0
+    run_hekmat_installer || return $?
+    LOGI "Update complete. Rerun x-ui to use the new menu."
 }
 
 update_menu() {
-    echo -e "${yellow}Updating Menu${plain}"
-    confirm "This function will update the menu to the latest changes." "y"
-    if [[ $? != 0 ]]; then
-        LOGE "Cancelled"
-        if [[ $# == 0 ]]; then
-            before_show_menu
-        fi
-        return 0
-    fi
-
-    curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.sh
-    chmod +x ${xui_folder}/x-ui.sh
-    chmod +x /usr/bin/x-ui
-
-    if [[ $? == 0 ]]; then
-        echo -e "${green}Update successful. The panel has automatically restarted.${plain}"
-        exit 0
-    else
-        echo -e "${red}Failed to update the menu.${plain}"
-        return 1
-    fi
+    # Install the menu bundled with the tested release, not untested main files.
+    update "$@"
 }
 
 legacy_version() {
-    echo -n "Enter the panel version (like 2.4.0):"
-    read -r tag_version
-
-    if [ -z "$tag_version" ]; then
-        echo "Panel version cannot be empty. Exiting."
-        exit 1
-    fi
-    # Use the entered panel version in the download link
-    install_command="bash <(curl -Ls "https://raw.githubusercontent.com/mhsanaei/3x-ui/v$tag_version/install.sh") v$tag_version"
-
-    echo "Downloading and installing panel version $tag_version..."
-    eval $install_command
+    local tag_version
+    read -rp "Enter exact published Hekmat tag (e.g. v2.9.1-hekmat.1.1): " tag_version
+    [[ "$tag_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-hekmat\.[0-9]+\.[0-9]+$ ]] || { LOGE "Invalid Hekmat release tag"; return 1; }
+    confirm "Installing an older release can be incompatible with newer database schemas. Continue?" "n" || return 0
+    run_hekmat_installer "$tag_version"
 }
 
 # Function to handle the deletion of the script file
@@ -206,7 +179,7 @@ uninstall() {
     echo ""
     echo -e "Uninstalled Successfully.\n"
     echo "If you need to install this panel again, you can use below command:"
-    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)${plain}"
+    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/HekmatBeigverdi/3x-ui-hekmat/main/install.sh)${plain}"
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM
@@ -604,16 +577,7 @@ enable_bbr() {
 }
 
 update_shell() {
-    curl -fLRo /usr/bin/x-ui -z /usr/bin/x-ui https://github.com/MHSanaei/3x-ui/raw/main/x-ui.sh
-    if [[ $? != 0 ]]; then
-        echo ""
-        LOGE "Failed to download script, Please check whether the machine can connect Github"
-        before_show_menu
-    else
-        chmod +x /usr/bin/x-ui
-        LOGI "Upgrade script succeeded, Please rerun the script"
-        before_show_menu
-    fi
+    update_menu "$@"
 }
 
 # 0: running, 1: not running, 2: not installed
@@ -2198,13 +2162,13 @@ show_usage() {
 show_menu() {
     echo -e "
 ╔────────────────────────────────────────────────╗
-│   ${green}3X-UI Panel Management Script${plain}                │
+│   ${green}3X-UI Hekmat Management Script${plain}                │
 │   ${green}0.${plain} Exit Script                               │
 │────────────────────────────────────────────────│
 │   ${green}1.${plain} Install                                   │
 │   ${green}2.${plain} Update                                    │
-│   ${green}3.${plain} Update Menu                               │
-│   ${green}4.${plain} Legacy Version                            │
+│   ${green}3.${plain} Update (includes menu)                    │
+│   ${green}4.${plain} Select Hekmat Release                     │
 │   ${green}5.${plain} Uninstall                                 │
 │────────────────────────────────────────────────│
 │   ${green}6.${plain} Reset Username & Password                 │
