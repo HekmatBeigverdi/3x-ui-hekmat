@@ -19,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v2/util/reflect_util"
 	"github.com/mhsanaei/3x-ui/v2/web/entity"
 	"github.com/mhsanaei/3x-ui/v2/xray"
+	"gorm.io/gorm"
 )
 
 //go:embed config.json
@@ -124,7 +125,7 @@ func (s *SettingService) GetDefaultJSONConfig() (any, error) {
 func (s *SettingService) GetAllSetting() (*entity.AllSetting, error) {
 	db := database.GetDB()
 	settings := make([]*model.Setting, 0)
-	err := db.Model(model.Setting{}).Not("key = ?", "xrayTemplateConfig").Find(&settings).Error
+	err := db.Model(model.Setting{}).Where("key NOT IN ?", protectedXrayKeys).Find(&settings).Error
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +199,7 @@ func (s *SettingService) GetAllSetting() (*entity.AllSetting, error) {
 
 func (s *SettingService) ResetSettings() error {
 	db := database.GetDB()
-	err := db.Where("1 = 1").Delete(model.Setting{}).Error
+	err := db.Where("key NOT IN ?", protectedXrayKeys).Delete(model.Setting{}).Error
 	if err != nil {
 		return err
 	}
@@ -275,7 +276,13 @@ func (s *SettingService) setInt(key string, value int) error {
 }
 
 func (s *SettingService) GetXrayConfigTemplate() (string, error) {
-	return s.getString("xrayTemplateConfig")
+	var value string
+	err := database.GetDB().Transaction(func(tx *gorm.DB) error {
+		var err error
+		value, err = readXrayTemplate(tx, true)
+		return err
+	})
+	return value, err
 }
 
 func (s *SettingService) GetXrayOutboundTestUrl() (string, error) {

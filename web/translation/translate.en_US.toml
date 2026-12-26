@@ -352,6 +352,7 @@
 "responseHeader" = "Response Header"
 
 [pages.settings]
+"customizedVersion" = "Customized version"
 "title" = "Panel Settings"
 "save" = "Save"
 "infoDesc" = "Every change made here needs to be saved. Please restart the panel to apply changes."
@@ -360,6 +361,7 @@
 "restartPanelSuccess" = "The panel was successfully restarted."
 "actions" = "Actions"
 "resetDefaultConfig" = "Reset to Default"
+"confirmXrayChanges" = "Existing outbounds or routing rules will be modified, reordered or deleted. Save these changes?"
 "panelSettings" = "General"
 "securitySettings" = "Authentication"
 "TGBotSettings" = "Telegram Bot"

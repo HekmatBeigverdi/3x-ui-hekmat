@@ -251,6 +251,7 @@
       },
       oldXraySetting: '',
       xraySetting: '',
+      xrayRevision: '',
       outboundTestUrl: 'https://www.google.com/generate_204',
       oldOutboundTestUrl: 'https://www.google.com/generate_204',
       inboundTags: [],
@@ -400,6 +401,7 @@
           result = JSON.parse(msg.obj);
           xs = JSON.stringify(result.xraySetting, null, 2);
           this.oldXraySetting = xs;
+          this.xrayRevision = result.revision;
           this.xraySetting = xs;
           this.inboundTags = result.inboundTags;
           this.outboundTestUrl = result.outboundTestUrl || 'https://www.google.com/generate_204';
@@ -408,9 +410,19 @@
         }
       },
       async updateXraySetting() {
+        if (!this.xrayRevision || !this.isJsonString(this.xraySetting)) return;
+        const old = JSON.parse(this.oldXraySetting);
+        const next = JSON.parse(this.xraySetting);
+        const changed = (a, b) => Array.isArray(a) && a.some((item, i) =>
+          JSON.stringify(item) !== JSON.stringify(b?.[i]));
+        const confirmChanges = changed(old.outbounds, next?.outbounds) ||
+          changed(old.routing?.rules, next?.routing?.rules);
+        if (confirmChanges && !window.confirm('{{ i18n "pages.settings.confirmXrayChanges" }}')) return;
         this.loading(true);
         const msg = await HttpUtil.post("/panel/xray/update", {
           xraySetting: this.xraySetting,
+          revision: this.xrayRevision,
+          confirmChanges: String(confirmChanges),
           outboundTestUrl: this.outboundTestUrl || 'https://www.google.com/generate_204'
         });
         this.loading(false);
@@ -435,15 +447,6 @@
           if (msg.obj.length > 1) Vue.prototype.$message.error(msg.obj);
         }
       },
-      async resetXrayConfigToDefault() {
-        this.loading(true);
-        const msg = await HttpUtil.get("/panel/setting/getDefaultJsonConfig");
-        this.loading(false);
-        if (msg.success) {
-          this.templateSettings = JSON.parse(JSON.stringify(msg.obj, null, 2));
-          this.saveBtnDisable = true;
-        }
-      },
       changePage(pageKey) {
         if (pageKey == 'tpl-advanced') this.changeCode();
         if (pageKey == 'tpl-balancer') this.changeObsCode();
@@ -452,9 +455,6 @@
         const newTemplateSettings = this.templateSettings;
         const haveRules = newTemplateSettings.routing.rules.some((r) => r?.outboundTag === tag);
         const outboundIndex = newTemplateSettings.outbounds.findIndex((o) => o.tag === tag);
-        if (!haveRules && outboundIndex > 0) {
-          newTemplateSettings.outbounds.splice(outboundIndex);
-        }
         if (haveRules && outboundIndex < 0) {
           newTemplateSettings.outbounds.push(setting);
         }

@@ -60,6 +60,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 	}
 	xrayResponse := map[string]interface{}{
 		"xraySetting":     json.RawMessage(xraySetting),
+		"revision":        service.XrayRevision(xraySetting),
 		"inboundTags":     json.RawMessage(inboundTags),
 		"outboundTestUrl": outboundTestUrl,
 	}
@@ -74,7 +75,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 // updateSetting updates the Xray configuration settings.
 func (a *XraySettingController) updateSetting(c *gin.Context) {
 	xraySetting := c.PostForm("xraySetting")
-	if err := a.XraySettingService.SaveXraySetting(xraySetting); err != nil {
+	if err := a.XraySettingService.SaveXraySetting(xraySetting, c.PostForm("revision"), c.PostForm("confirmChanges") == "true"); err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.settings.toasts.modifySettings"), err)
 		return
 	}

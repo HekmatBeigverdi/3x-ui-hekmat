@@ -352,6 +352,7 @@
 "responseHeader" = "سربرگ پاسخ"
 
 [pages.settings]
+"customizedVersion" = "نسخهٔ شخصی‌سازی‌شده"
 "title" = "تنظیمات پنل"
 "save" = "ذخیره"
 "infoDesc" = "برای اعمال تغییرات در این بخش باید پس از ذخیره کردن، پنل را ریستارت کنید"
@@ -360,6 +361,7 @@
 "restartPanelSuccess" = "پنل با موفقیت راه‌اندازی مجدد شد"
 "actions" = "عملیات ها"
 "resetDefaultConfig" = "برگشت به پیش‌فرض"
+"confirmXrayChanges" = "برخی از خروجی‌ها یا قوانین مسیریابی موجود تغییر کرده‌اند، جابه‌جا شده‌اند یا حذف شده‌اند. تغییرات ذخیره شوند؟"
 "panelSettings" = "پیکربندی"
 "securitySettings" = "احرازهویت"
 "TGBotSettings" = "ربات تلگرام"

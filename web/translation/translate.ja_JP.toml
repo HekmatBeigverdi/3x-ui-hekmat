@@ -352,6 +352,7 @@
 "responseHeader" = "レスポンスヘッダー"
 
 [pages.settings]
+"customizedVersion" = "カスタム版"
 "title" = "パネル設定"
 "save" = "保存"
 "infoDesc" = "ここでのすべての変更は、保存してパネルを再起動する必要があります"

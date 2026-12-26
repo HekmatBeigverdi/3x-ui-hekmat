@@ -904,6 +904,8 @@ func (s *ServerService) GetDb() ([]byte, error) {
 }
 
 func (s *ServerService) ImportDB(file multipart.File) error {
+	xrayWriteLock.Lock()
+	defer xrayWriteLock.Unlock()
 	// Check if the file is a SQLite database
 	isValidDb, err := database.IsSQLiteDB(file)
 	if err != nil {
@@ -963,6 +965,10 @@ func (s *ServerService) ImportDB(file multipart.File) error {
 	// Validate integrity (no migrations / side effects)
 	if err = database.ValidateSQLiteDB(tempPath); err != nil {
 		return common.NewErrorf("Invalid or corrupt db file: %v", err)
+	}
+
+	if err = checkImportedTemplate(tempPath); err != nil {
+		return err
 	}
 
 	// Stop Xray (ignore error but log)
